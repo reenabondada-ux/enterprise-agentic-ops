@@ -1,0 +1,12 @@
+[
+    {
+        "event_type": "latency_spike",
+        "description": "API latency increased after deployment.",
+        "severity": "high"
+    },
+    {
+        "event_type": "service_timeout",
+        "description": "Payment service is timing out intermittently.",
+        "severity": "critical"
+    }
+]

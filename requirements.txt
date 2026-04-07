@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+langgraph
+streamlit
+pydantic
+requests
+pandas
+python-dotenv
+pytest

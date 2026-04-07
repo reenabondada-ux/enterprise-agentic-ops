@@ -1,0 +1,3 @@
+2026-01-10 12:01:22 ERROR timeout while calling downstream service
+2026-01-10 12:01:23 WARN retrying request
+2026-01-10 12:01:24 INFO cache miss rate increased

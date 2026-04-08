@@ -1,4 +1,5 @@
 from typing import Dict, Any
+from app.utils.retries import retry_with_backoff
 from app.tools.system_tools import (
     check_service_health,
     restart_service,
@@ -16,7 +17,8 @@ def executor_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         actions.append("clear_cache(redis-cache)")
 
     if "timeout" in description or "service" in description:
-        results.append(restart_service("api-service"))
+        # apply retry with backoff for restarting the service
+        results.append(retry_with_backoff(restart_service, 3, 1.0, "api-service"))
         actions.append("restart_service(api-service)")
 
     if "db" in description:

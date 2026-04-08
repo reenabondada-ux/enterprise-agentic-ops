@@ -3,7 +3,8 @@ import random
 def check_service_health(service_name: str) -> dict:
     return {
         "service": service_name,
-        "healthy": random.choice([True, True, False]),
+        "healthy": random.choice([True, False]),
+        # "healthy": False,
         "latency_ms": random.randint(45, 1200),
     }
 

@@ -1,50 +1,72 @@
-import uuid
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, HTTPException
 from app.models import IncidentRequest
 from app.observability.logger import get_logger
 from app.orchestration.graph import build_graph
+from app.orchestration.event_bus import event_bus
+from app.storage.db import (
+    initialize_db,
+    list_incidents,
+    get_incident,
+    list_incident_events,
+    get_metrics,
+)
 
-app = FastAPI(title="Enterprise Agentic Ops")
 logger = get_logger(__name__)
 graph = build_graph()
 
+
+# Application lifecycle manager:
+# - Runs once at startup (initialize DB and start background event worker)
+# - Runs once at shutdown (stop background event worker)
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    initialize_db()
+    event_bus.start()
+    try:
+        yield
+    finally:
+        event_bus.stop()
+
+# Create FastAPI application and register the lifecycle handler above.
+app = FastAPI(title="Enterprise Agentic Ops", lifespan=lifespan)
+
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status": "ok", "queue_size": event_bus.queue_size()}
 
-@app.post("/simulate_incident")
-def simulate_incident(incident: IncidentRequest):
-    incident_id = str(uuid.uuid4())
-    logger.info(
-        "Received incident simulation request | incident_id=%s | event_type=%s | severity=%s",
-        incident_id,
-        incident.event_type,
-        incident.severity,
-    )
-
-    state = {
-        "incident_id": incident_id,
-        "event_type": incident.event_type,
-        "description": incident.description,
-        "severity": incident.severity,
-        "status": "open",
-        "retries": 0,
-        "max_retries": incident.max_retries,
-        "logs": [],
-        "actions_taken": [],
-        "research_notes": [],
+# Incident producer: accepts an incoming incident and queues it for async processing.
+# In production, this endpoint would be replaced by an external event source such as
+# ServiceNow publishing directly into a Kafka topic, with a Kafka consumer taking over
+# the role of persisting and processing incidents.
+@app.post("/incidents")
+def create_incident(req: IncidentRequest):
+    record = event_bus.publish(req.model_dump())
+    return {
+        "message": "Incident queued",
+        "incident_id": record["incident_id"],
+        "status": record["status"],
     }
 
-    try:
-        result = graph.invoke(state)
-        logger.info(
-            "Incident simulation completed | incident_id=%s | status=%s | actions=%s | notes=%s",
-            incident_id,
-            result.get("status"),
-            len(result.get("actions_taken", [])),
-            len(result.get("research_notes", [])),
-        )
-        return result
-    except Exception:
-        logger.exception("Incident simulation failed | incident_id=%s", incident_id)
-        raise
+@app.get("/incidents")
+def get_all_incidents(limit: int = 100):
+    return list_incidents(limit=limit)
+
+@app.get("/incidents/{incident_id}")
+def get_single_incident(incident_id: str):
+    incident = get_incident(incident_id)
+    if not incident:
+        raise HTTPException(status_code=404, detail="Incident not found")
+    
+    events = list_incident_events(incident_id)
+    return {
+        "incident": incident,
+        "events": events,
+    }
+
+@app.get("/metrics")
+def metrics():
+    return {
+        **get_metrics(),
+        "queue_size": event_bus.queue_size(),
+    }

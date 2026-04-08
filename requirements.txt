@@ -1,9 +1,10 @@
 fastapi
-uvicorn
 langgraph
-streamlit
-pydantic
-requests
 pandas
-python-dotenv
+psycopg[binary]>=3.2
+pydantic
+python-dotenv>=1.0
 pytest
+requests
+streamlit
+uvicorn

@@ -32,6 +32,11 @@ def executor_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         "actions_taken": actions,
         "executor_results": results,
         "logs": state.get("logs", []) + [
-            {"agent": "executor", "message": f"Actions executed: {actions}"}
+            {
+                "agent": "executor", 
+                "message": f"Actions executed: {actions}",
+                "actions_taken": actions,
+                "executor_results": results,
+            }
         ],
     }

@@ -1,19 +1,25 @@
 from langgraph.graph import StateGraph, END
+
 from app.orchestration.state import IncidentState
-from app.agents.planner import planner_agent
-from app.agents.researcher import researcher_agent
+from app.orchestration.parallel_investigation import parallel_investigation_node
+from app.agents.aggregator import aggregator_agent
 from app.agents.executor import executor_agent
+from app.agents.planner import planner_agent
 from app.agents.validator import validator_agent
 
 def build_graph():
     graph = StateGraph(IncidentState)
+    
     graph.add_node("planner", planner_agent)
-    graph.add_node("researcher", researcher_agent)
+    graph.add_node("parallel_investigation", parallel_investigation_node)
+    graph.add_node("aggregator", aggregator_agent)
     graph.add_node("executor", executor_agent)
     graph.add_node("validator", validator_agent)
+
     graph.set_entry_point("planner")
-    graph.add_edge("planner", "researcher")
-    graph.add_edge("researcher", "executor")
+    graph.add_edge("planner", "parallel_investigation")
+    graph.add_edge("parallel_investigation", "aggregator")
+    graph.add_edge("aggregator", "executor")
     graph.add_edge("executor", "validator")
 
     def route_after_validation(state: IncidentState):

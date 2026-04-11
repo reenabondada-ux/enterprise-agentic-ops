@@ -19,8 +19,6 @@ def initialize_db():
             cursor.execute("""
                 CREATE TABLE IF NOT EXISTS incidents (
                     incident_id TEXT PRIMARY KEY,
-                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                     event_type TEXT,
                     description TEXT,
                     severity TEXT,
@@ -29,7 +27,9 @@ def initialize_db():
                     max_retries INTEGER DEFAULT 3,
                     validation_result TEXT,
                     final_resolution TEXT,
-                    result_json JSONB
+                    result_json JSONB,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
 

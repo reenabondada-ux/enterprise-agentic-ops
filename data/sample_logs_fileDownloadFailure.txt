@@ -1,0 +1,4 @@
+2026-04-10 09:14:02 INFO service=gateway_service request_id=7f3a file_name=notification_data.txt action=download
+2026-04-10 09:14:02 ERROR service=gateway_service request_id=7f3a error=FileNotAvailable file_name=notification_data.txt message="file not available yet in upstream storage"
+2026-04-10 09:14:03 WARN service=gateway_service request_id=7f3a retry=scheduled backoff_ms=2000
+2026-04-10 09:14:05 ERROR service=gateway_service request_id=7f3a error=FileDownloadFailed file_name=notification_data.txt message="file download failed"

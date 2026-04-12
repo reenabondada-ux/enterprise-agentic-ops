@@ -3,7 +3,6 @@ from typing import Dict, Any
 def validator_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     retries = state.get("retries", 0)
     max_retries = state.get("max_retries", 3)
-    
     healthy = True
     for item in state.get("executor_results", []):
         if isinstance(item, dict) and item.get("healthy") is False:
@@ -13,6 +12,7 @@ def validator_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         result = "resolved"
         final = "Incident resolved successfully"
     elif retries < max_retries:
+        retries += 1
         result = "retry_required"
         final = "Retry recommended"
     else:
@@ -24,8 +24,14 @@ def validator_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         "validation_result": result,
         "final_resolution": final,
         "status": result,
-        "retries": retries + 1 if result == "retry_required" else retries,
+        "retries": retries,
         "logs": state.get("logs", []) + [
-            {"agent": "validator", "message": f"Validation result: {result}"}
+            {
+                "agent": "validator", 
+                "message": f"Validation result: {result}",
+                "validation_result": result,
+                "final_resolution": final,
+                "retries": retries,
+            }
         ],
     }

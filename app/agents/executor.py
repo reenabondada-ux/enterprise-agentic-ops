@@ -5,10 +5,12 @@ from app.tools.system_tools import (
     restart_service,
     clear_cache,
     apply_config_patch,
+    retrigger_service,
 )
 
 def executor_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     description = state.get("description", "").lower()
+    service_name = state.get("service_name", "unknown-service")
     actions = state.get("actions_taken", [])
     results = []
 
@@ -16,7 +18,7 @@ def executor_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         results.append(clear_cache("redis-cache"))
         actions.append("clear_cache(redis-cache)")
 
-    if "timeout" in description or "service" in description:
+    if "timeout" in description and "service" in description:
         # apply retry with backoff for restarting the service
         results.append(retry_with_backoff(restart_service, 3, 1.0, "api-service"))
         actions.append("restart_service(api-service)")
@@ -24,14 +26,26 @@ def executor_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     if "db" in description:
         results.append(apply_config_patch("database-client", "increase_pool_size"))
         actions.append("apply_config_patch(database-client, increase_pool_size)")
-
-    results.append(check_service_health("api-service"))
+    
+    if "failed to download" in description:
+        payload = state.get("payload", {})
+        results.append(retrigger_service(service_name, payload))
+        actions.append(f"retrigger_service({service_name}, {payload})")
+    else:
+        # For other types of incidents, defining a default action 
+        # to check service health as a placeholder 
+        results.append(check_service_health(service_name))
 
     return {
         "current_agent": "executor",
         "actions_taken": actions,
         "executor_results": results,
         "logs": state.get("logs", []) + [
-            {"agent": "executor", "message": f"Actions executed: {actions}"}
+            {
+                "agent": "executor", 
+                "message": f"Actions executed: {actions}",
+                "actions_taken": actions,
+                "executor_results": results,
+            }
         ],
     }

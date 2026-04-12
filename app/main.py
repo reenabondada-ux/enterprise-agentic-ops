@@ -1,5 +1,6 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException
+
 from app.models import IncidentRequest
 from app.observability.logger import get_logger
 from app.orchestration.graph import build_graph

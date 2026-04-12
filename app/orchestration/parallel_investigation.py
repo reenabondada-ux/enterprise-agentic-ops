@@ -7,41 +7,32 @@ from app.agents.knowledge import knowledge_agent
 
 
 async def parallel_investigation_node(state: Dict[str, Any]) -> Dict[str, Any]:
-    # Run independent investigation concurrently against same input state.
-    # `asyncio.gather(...)` waits for all coroutines to complete parallely and 
-    # returns their results in the same order they were passed in.
-    log_result, metrics_result, knowledge_result = await asyncio.gather(
-        log_agent(state),
-        metrics_agent(state),
-        knowledge_agent(state),
-    )
+    # Run the selected investigation agents concurrently against the same input state.
+    # `asyncio.gather(...)` waits for all coroutines and returns their results
+    # in the same order they were passed in.
+    focus = state.get("investigation_focus") or ["log", "metrics", "knowledge"]
+    available_agents = {
+        "log": log_agent,
+        "metrics": metrics_agent,
+        "knowledge": knowledge_agent,
+    }
+    tasks = [available_agents[name](state) 
+             for name in focus if name in available_agents]
+    if not tasks:
+        return dict(state)
+
+    results = await asyncio.gather(*tasks)
 
     # Start from a shallow copy of the incoming state to preserve existing keys.
     merged_state = dict(state)
 
-    # Merge each agent's remaining output into the final state.
-    # If there are overlapping keys, the last one in the sequence wins.
-    # We exclude per-agent "logs" here to avoid clobbering the merged logs.
-    log_result_excluding_logs = {
-        k: v for k, v in log_result.items() if k != "logs"
-    }
-    metrics_result_excluding_logs = {
-        k: v for k, v in metrics_result.items() if k != "logs"
-    }
-    knowledge_result_excluding_logs = {
-        k: v for k, v in knowledge_result.items() if k != "logs"
-    }
+    # Combine logs from all branches into a single ordered list, then merge each
+    # agent's remaining output into the final state. If there are overlapping keys,
+    # the last one in the sequence wins.
+    merged_logs = list(state.get("logs", []))
+    for result in results:
+        merged_logs.extend(result.get("logs", []))
+        merged_state.update({k: v for k, v in result.items() if k != "logs"})
+    merged_state["logs"] = merged_logs
 
-    merged_state.update(log_result_excluding_logs)
-    merged_state.update(metrics_result_excluding_logs)
-    merged_state.update(knowledge_result_excluding_logs)
-
-    # Combine logs from all branches into a single ordered list.
-    merged_state["logs"] = (
-        state.get("logs", []) 
-        + log_result.get("logs", [])
-        + metrics_result.get("logs", [])
-        + knowledge_result.get("logs", [])
-    )
-    
     return merged_state

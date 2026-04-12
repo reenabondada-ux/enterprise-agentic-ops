@@ -131,14 +131,30 @@ st.markdown(
 # Sidebar inputs to configure the simulated incident
 with st.sidebar:
     st.header("Simulate Incident")
-    event_type = st.selectbox(
-        "Event Type",
-        ["latency_spike", "service_timeout", "job_failure", "memory_leak"],
-    )
-    description = st.text_area(
-        "Description",
-        "API latency has increased beyond acceptable threshold."
-    )
+    event_options = {
+        "File download failure": "file_download_failure",
+        "Latency spike": "latency_spike",
+        "Service timeout": "service_timeout",
+        "Job failure": "job_failure",
+        "Memory leak": "memory_leak",
+    }
+    event_label = st.selectbox("Event Type", list(event_options.keys()))
+    event_type = event_options[event_label]
+
+    default_descriptions = {
+        "file_download_failure": (
+            "gateway_service failed to download notification_data.txt; "
+            #"file_download_service failed to download invoice_2024_11_07.pdf; "
+            #"file not available yet in upstream storage."
+        ),
+        "latency_spike": "API latency has increased beyond acceptable threshold.",
+        "service_timeout": "Requests are timing out when calling downstream dependencies.",
+        "job_failure": "Nightly batch job failed and left the pipeline incomplete.",
+        "memory_leak": "Service memory usage steadily increases until OOM.",
+    }
+
+    description_options = list(default_descriptions.values())
+    description = st.selectbox("Description", description_options)
     severity = st.selectbox("Severity", ["low", "medium", "high", "critical"])
     max_retries = st.slider("Max Retries", 1, 5, 3)
     submit = st.button("Queue Incident")

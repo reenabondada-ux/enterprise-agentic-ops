@@ -1,13 +1,12 @@
 import asyncio
+import re
 from typing import Dict, Any
 from app.integrations.rag_client import retrieve_knowledge
 
 
 async def knowledge_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     description = state.get("description", "")
-    event_type = state.get("event_type", "")
-    
-    query = f"{event_type}: {description}".strip()
+    query = f"How to fix: {description}".strip()
 
     rag_result = await asyncio.to_thread(retrieve_knowledge, query=query, top_k=3)
     summary = rag_result.get("summary", "")

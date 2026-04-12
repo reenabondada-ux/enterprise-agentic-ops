@@ -45,6 +45,8 @@ def _score_from_signals(signals: List[str]) -> float:
 
 
 async def metrics_agent(state: Dict[str, Any]) -> Dict[str, Any]:
+    event_type = state.get("event_type", "").lower()
+    description = state.get("description", "").lower()
     metrics = state.get("metrics") or _synthetic_metrics(state)
 
     signals: List[str] = []
@@ -62,7 +64,11 @@ async def metrics_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     if metrics.get("queue_depth", 0) > 25:
         signals.append("queue_backlog")
 
-    if "latency_high" in signals and "cache_hit_low" in signals:
+    if "file download" in description or "file_download" in description or "file_download" in event_type:
+        summary = "No significant platform metric anomalies; likely a data availability issue."
+        suspected_layer = "upstream_data_pipeline"
+        signals = []
+    elif "latency_high" in signals and "cache_hit_low" in signals:
         summary = "Latency is elevated and cache efficiency is poor, suggesting backend pressure."
         suspected_layer = "cache_or_db"
     elif "db_pool_saturation" in signals:

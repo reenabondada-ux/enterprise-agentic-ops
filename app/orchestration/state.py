@@ -29,10 +29,12 @@ class IncidentState(TypedDict, total=False):
     knowledge_summary: str
     knowledge_sources: List[Dict[str, Any]]
     knowledge_confidence: float
-    recommended_actions: List[str]
+    recommended_actions: List[Any]
 
     aggregate_summary: str
     root_cause: str
+    service_name: str
+    payload: Dict[str, Any]
     investigation_confidence: float
 
     actions_taken: List[str]

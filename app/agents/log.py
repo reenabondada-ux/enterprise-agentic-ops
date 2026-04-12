@@ -1,12 +1,43 @@
 from pathlib import Path
 from typing import Any, Dict, List
 
+def _load_default_log_text_for_file_download_failure() -> str:
+    path = Path(__file__).resolve().parents[2] / "data" / "sample_logs_fileDownloadFailure.txt"
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    return ""
 
 def _load_default_log_text() -> str:
     path = Path(__file__).resolve().parents[2] / "data" / "sample_logs.txt"
     if path.exists():
         return path.read_text(encoding="utf-8")
     return ""
+
+def _extract_file_name(log_text: str) -> str:
+    marker = "file_name="
+    start = log_text.find(marker)
+    if start == -1:
+        return ""
+
+    remainder = log_text[start + len(marker):].lstrip()
+    if not remainder:
+        return ""
+
+    # Return text after file_name= up to the first blank space.
+    return remainder.split(maxsplit=1)[0]
+
+def _extract_service_name(log_text: str) -> str:
+    marker = "service="
+    start = log_text.find(marker)
+    if start == -1:
+        return ""
+
+    remainder = log_text[start + len(marker):].lstrip()
+    if not remainder:
+        return ""
+
+    # Return text after service= up to the first blank space.
+    return remainder.split(maxsplit=1)[0]
 
 def _score_from_signals(signals: List[str]) -> float:
     # Simple heuristic for now. Tune later if needed.
@@ -16,9 +47,14 @@ def _score_from_signals(signals: List[str]) -> float:
 
 
 async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
-    log_text = _load_default_log_text()
-    lower_case_log_text = log_text.lower()
+
+    if state.get("event_type") == "file_download_failure":
+        log_text = _load_default_log_text_for_file_download_failure()
+    else:
+        log_text = _load_default_log_text()
     
+    lower_case_log_text = log_text.lower()
+        
     signals: List[str] = []
     
     if "timeout" in lower_case_log_text:
@@ -31,6 +67,8 @@ async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         signals.append("memory_pressure")
     if "error" in lower_case_log_text or "5xx" in lower_case_log_text:
         signals.append("error_burst")
+    if "filenotavailable" in lower_case_log_text or "filedownloadfailed" in lower_case_log_text:
+        signals.append("file_download_failure")
     
     if not signals:
         signals.append("no_strong_log_signal")
@@ -44,6 +82,13 @@ async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
     elif "memory_pressure" in signals:
         summary = "Memory pressure suggests resource exhaustion or a leak."
         suspected_layer = "runtime_resource"
+    elif "file_download_failure" in signals:
+        file_name = _extract_file_name(log_text)
+        affected_service = _extract_service_name(log_text)
+        summary = (
+            f"{affected_service or 'The service'} failed to download {file_name or 'the requested file'}; "
+        )
+        suspected_layer = "upstream_data_pipeline"
     else:
         summary = "No strong error pattern found in logs."
         suspected_layer = "unknown"

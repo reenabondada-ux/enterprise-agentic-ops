@@ -25,7 +25,6 @@ def _synthetic_metrics(state: Dict[str, Any]) -> Dict[str, float]:
         base.update({
             "latency_ms": 1100.0,
             "error_rate": 0.12,
-            "db_pool_utilization": 0.91,
             "queue_depth": 56.0,
         })
     elif "memory" in event_type:
@@ -41,7 +40,7 @@ def _synthetic_metrics(state: Dict[str, Any]) -> Dict[str, float]:
 def _score_from_signals(signals: List[str]) -> float:
     if not signals:
         return 0.25
-    return min(1.0, 0.35 + (0.12 * len(signals)))
+    return min(1.0, 0.35 + (0.125 * len(signals)))
 
 
 async def metrics_agent(state: Dict[str, Any]) -> Dict[str, Any]:
@@ -68,6 +67,11 @@ async def metrics_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         summary = "No significant platform metric anomalies; likely a data availability issue."
         suspected_layer = "upstream_data_pipeline"
         signals = []
+    elif "archival" in description and "timeout" in description:
+        summary = (
+            "Latency, error rate, and queue depth are elevated, indicating service under peak load."
+        )
+        suspected_layer = "downstream_dependency"
     elif "latency_high" in signals and "cache_hit_low" in signals:
         summary = "Latency is elevated and cache efficiency is poor, suggesting backend pressure."
         suspected_layer = "cache_or_db"

@@ -17,10 +17,22 @@ def apply_config_patch(component: str, patch_name: str) -> dict:
     return {"component": component, "patch": patch_name, "status": "applied"}
 
 def retrigger_service(service_name: str, payload: dict) -> dict:
+    message = None
+    healthy: bool = None
+    if service_name == "document-archival-service":
+        message = "Document archival retried and completed successfully"
+        healthy = random.choice([True, False])
+        if not healthy:
+            message = "Document archival retried but still failing"
+    elif service_name == "gateway_service":
+        message = "File download retried and completed successfully"
+        healthy = True
+    else:
+        message = "Service retriggered successfully"
     return {
         "service": service_name,
         "payload": payload,
         "reprocess_status": "success",
-        "message": "File download retried and completed successfully",
-        "healthy": True,
+        "message": message,
+        "healthy": healthy,
     }

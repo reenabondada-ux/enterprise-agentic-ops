@@ -7,6 +7,18 @@ def _load_default_log_text_for_file_download_failure() -> str:
         return path.read_text(encoding="utf-8")
     return ""
 
+def _load_default_log_text_for_out_of_memory() -> str:
+    path = Path(__file__).resolve().parents[2] / "data" / "sample_logs_outOfMemory.txt"
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    return ""
+
+def _load_default_log_text_for_archival_timeout() -> str:
+    path = Path(__file__).resolve().parents[2] / "data" / "sample_logs_archivalTimeOut.txt"
+    if path.exists():
+        return path.read_text(encoding="utf-8")
+    return ""
+
 def _load_default_log_text() -> str:
     path = Path(__file__).resolve().parents[2] / "data" / "sample_logs.txt"
     if path.exists():
@@ -43,13 +55,17 @@ def _score_from_signals(signals: List[str]) -> float:
     # Simple heuristic for now. Tune later if needed.
     if not signals or signals == ["no_strong_log_signal"]:
         return 0.25
-    return min(1.0, 0.35 + (0.12 * len(signals)))
+    return min(1.0, 0.35 + (0.125 * len(signals)))
 
 
 async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
 
     if state.get("event_type") == "file_download_failure":
         log_text = _load_default_log_text_for_file_download_failure()
+    elif state.get("event_type") == "archival_service_timeout":
+        log_text = _load_default_log_text_for_archival_timeout()
+    elif state.get("event_type") == "memory_leak" or state.get("event_type") == "out_of_memory":
+        log_text = _load_default_log_text_for_out_of_memory()
     else:
         log_text = _load_default_log_text()
     
@@ -63,9 +79,9 @@ async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         signals.append("retry_storm")
     if "connection refused" in lower_case_log_text:
         signals.append("connection_refused")
-    if "out of memory" in lower_case_log_text or "oom" in lower_case_log_text:
+    if "outofmemoryerror" in lower_case_log_text or "oom" in lower_case_log_text:
         signals.append("memory_pressure")
-    if "error" in lower_case_log_text or "5xx" in lower_case_log_text:
+    if (any(token in lower_case_log_text for token in ["error", "501", "502", "503", "504"])):
         signals.append("error_burst")
     if "filenotavailable" in lower_case_log_text or "filedownloadfailed" in lower_case_log_text:
         signals.append("file_download_failure")
@@ -74,7 +90,11 @@ async def log_agent(state: Dict[str, Any]) -> Dict[str, Any]:
         signals.append("no_strong_log_signal")
     
     if "timeout" in signals and "retry_storm" in signals:
-        summary = "Repeated timeouts with retries suggest downstream slowness or overload."
+        affected_service = _extract_service_name(log_text)
+        summary = (
+            f"Repeated timeouts with retries in {affected_service or 'The service'} "
+            f"suggest downstream slowness or overload.; "
+        )
         suspected_layer = "downstream_dependency"
     elif "connection_refused" in signals:
         summary = "Connection refusal indicates service availability or network reachability issues."

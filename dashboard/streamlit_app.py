@@ -71,6 +71,8 @@ def _render_agent_payload(agent: str, payload: dict):
                 "summary": payload.get("aggregate_summary"),
                 "root_cause": payload.get("root_cause"),
                 "confidence": payload.get("investigation_confidence"),
+                "confidence_threshold": payload.get("confidence_threshold"),
+                "confidence_gate_passed": payload.get("confidence_gate_passed"),
                 "recommended_actions": payload.get("recommended_actions"),
             },
         )
@@ -132,28 +134,26 @@ st.markdown(
 with st.sidebar:
     st.header("Simulate Incident")
     event_options = {
+        "Archival service timeout": "archival_service_timeout",
         "File download failure": "file_download_failure",
-        "Latency spike": "latency_spike",
-        "Service timeout": "service_timeout",
-        "Job failure": "job_failure",
         "Memory leak": "memory_leak",
     }
     event_label = st.selectbox("Event Type", list(event_options.keys()))
     event_type = event_options[event_label]
 
     default_descriptions = {
-        "file_download_failure": (
-            "gateway_service failed to download notification_data.txt; "
-            #"file_download_service failed to download invoice_2024_11_07.pdf; "
-            #"file not available yet in upstream storage."
-        ),
-        "latency_spike": "API latency has increased beyond acceptable threshold.",
-        "service_timeout": "Requests are timing out when calling downstream dependencies.",
-        "job_failure": "Nightly batch job failed and left the pipeline incomplete.",
-        "memory_leak": "Service memory usage steadily increases until OOM.",
+        "archival_service_timeout": [
+            "document-archival-service timing out with 504 timeout responses.",
+        ],
+        "file_download_failure": [
+            "gateway_service failed to download notification_data.txt",
+        ],
+        "memory_leak": [
+            "Service memory usage steadily increases until OOM.",
+        ],
     }
 
-    description_options = list(default_descriptions.values())
+    description_options = default_descriptions.get(event_type, [""])
     description = st.selectbox("Description", description_options)
     severity = st.selectbox("Severity", ["low", "medium", "high", "critical"])
     max_retries = st.slider("Max Retries", 1, 5, 3)

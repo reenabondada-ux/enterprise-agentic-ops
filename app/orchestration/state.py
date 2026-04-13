@@ -36,6 +36,9 @@ class IncidentState(TypedDict, total=False):
     service_name: str
     payload: Dict[str, Any]
     investigation_confidence: float
+    confidence_threshold: float
+    confidence_gate_passed: bool
+    needs_human_review: bool
 
     actions_taken: List[str]
     executor_results: List[Dict[str, Any]]

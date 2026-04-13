@@ -273,6 +273,7 @@ try:
     incidents = requests.get(f"{API_URL}/incidents?limit=100", timeout=20).json()
     df = pd.DataFrame(incidents) if incidents else pd.DataFrame()
     if not df.empty:
+        df = df.drop(columns=["result_json"], errors="ignore")
         st.dataframe(df, use_container_width=True)
     else:
         st.info("No incidents yet")

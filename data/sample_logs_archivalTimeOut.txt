@@ -1,0 +1,8 @@
+2026-04-13 09:40:10 INFO service=document-archival-service request_id=arc-7742 endpoint=/v1/archive action=archive_document file_name=contract_4821.pdf
+2026-04-13 09:40:11 INFO service=document-archival-service request_id=arc-7742 downstream=griffin-archiver timeout_ms=3000 message="Dispatching archival request"
+2026-04-13 09:40:14 ERROR service=document-archival-service request_id=arc-7742 downstream=griffin-archiver error=ReadTimeout message="Request timed out waiting for downstream archival response"
+2026-04-13 09:40:14 WARN service=document-archival-service request_id=arc-7742 retry=1 backoff_ms=250 message="Retrying archival request after timeout"
+2026-04-13 09:40:17 ERROR service=document-archival-service request_id=arc-7742 downstream=griffin-archiver error=ConnectTimeout message="Timed out connecting to downstream dependency"
+2026-04-13 09:40:17 WARN service=document-archival-service request_id=arc-7742 circuit_breaker=half_open message="Downstream griffin-archiver unstable"
+2026-04-13 09:40:18 ERROR service=document-archival-service request_id=arc-7742 status=504 message="archival timeout while calling griffin-archiver"
+2026-04-13 09:40:20 INFO service=document-archival-service request_id=arc-7742 final_status=failed reason=downstream_timeout

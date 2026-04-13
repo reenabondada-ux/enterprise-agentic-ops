@@ -1,0 +1,8 @@
+2026-04-12 10:02:11 INFO service=payment-api request_id=8af1 endpoint=/v1/charge message="Processing payment request"
+2026-04-12 10:02:12 WARN service=payment-api pod=payment-api-6f7c9b9d6f-z2k9q memory_pct=88 message="Memory usage approaching limit"
+2026-04-12 10:02:13 ERROR service=payment-api pod=payment-api-6f7c9b9d6f-z2k9q error=OutOfMemoryError message="Java heap space"
+2026-04-12 10:02:13 ERROR service=payment-api pod=payment-api-6f7c9b9d6f-z2k9q event=oom_kill message="Container terminated by kernel OOM killer"
+2026-04-12 10:02:14 WARN service=payment-api restart_count=4 message="Pod restarted after OOM"
+2026-04-12 10:02:16 ERROR service=payment-api request_id=8af1 status=500 message="Request failed due to insufficient memory"
+2026-04-12 10:02:18 INFO service=payment-api autoscaler_action=scale_up from=3 to=5 message="Scaling up replicas after memory pressure"
+2026-04-12 10:02:21 ERROR service=payment-api pod=payment-api-6f7c9b9d6f-b8t4n error=out of memory message="Allocation failed while processing request payload"

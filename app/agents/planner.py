@@ -11,12 +11,6 @@ def planner_agent(state: Dict[str, Any]) -> Dict[str, Any]:
 
     if ("failed" in description and "download" in description) or "file_download_failure" in event_type:
         investigation_focus = ["log", "knowledge"]
-    elif "latency" in description or "latency" in event_type:
-        investigation_focus = ["metrics", "log", "knowledge"]
-    elif "timeout" in description or "timeout" in event_type:
-        investigation_focus = ["log", "metrics", "knowledge"]
-    elif "memory" in description or "memory" in event_type:
-        investigation_focus = ["metrics", "log", "knowledge"]
     
     return {
         "current_agent": "planner",

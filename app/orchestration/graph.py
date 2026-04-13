@@ -19,8 +19,21 @@ def build_graph():
     graph.set_entry_point("planner")
     graph.add_edge("planner", "parallel_investigation")
     graph.add_edge("parallel_investigation", "aggregator")
-    graph.add_edge("aggregator", "executor")
     graph.add_edge("executor", "validator")
+
+    def route_after_aggregation(state: IncidentState):
+        if state.get("confidence_gate_passed", True):
+            return "executor"
+        return "validator"
+
+    graph.add_conditional_edges(
+        "aggregator",
+        route_after_aggregation,
+        {
+            "executor": "executor",
+            "validator": "validator",
+        },
+    )
 
     def route_after_validation(state: IncidentState):
         if state.get("validation_result") == "retry_required":

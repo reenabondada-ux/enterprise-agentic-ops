@@ -10,10 +10,10 @@ def retrieve_knowledge(query: str, top_k: int = 3) -> Dict[str, Any]:
     expected by the Knowledge Agent.
     """
     payload = {
-        "queryText": query,
-        "topK": top_k,
+        "query": query,
+        "top_k": top_k,
     }
-    resp = requests.post(f"{RAG_API_URL}/incident-answer", json=payload, timeout=120)
+    resp = requests.post(f"{RAG_API_URL}/rag/query/incident", json=payload, timeout=120)
     resp.raise_for_status()
     data = resp.json()
 
